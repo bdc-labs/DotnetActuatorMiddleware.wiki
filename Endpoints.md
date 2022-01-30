@@ -1,5 +1,3 @@
-# Endpoints
-
 The endpoints provided by this library are:
 
 | Endpoint  | Description                                                                  |
@@ -8,7 +6,7 @@ The endpoints provided by this library are:
 | `/info`   | Returns a JSON response containing the running application name and version. |
 | `/env`    | Returns a JSON response describing the application's environment             |
 
-## Health Endpoint
+# Health Endpoint
 
 The health endpoint which is available at `/health` allows a developer to register and carry out health checks on application dependencies such as databases, caching and other services the developer wishes. This endpoint is useful on its own for administrators to quickly validate application health however it is also extremely useful when used by an external monitoring system or as a health check for a load balancer.
 
@@ -72,7 +70,7 @@ A health endpoint with several registered checks returns output similar to the f
 
 Should any checks fail, a 503 service unavailable status code is returned to the client.
 
-## Information Endpoint
+# Information Endpoint
 
 The information endpoint available at `/info` simply prints the application assembly name and version. This is useful for verification purposes.
 
@@ -87,7 +85,7 @@ Example output:
 }
 ```
 
-## Environment Endpoint
+# Environment Endpoint
 
 Available at `/env`, then environment endpoint returns detailed information about the application's runtime environment.
 
