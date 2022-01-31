@@ -98,3 +98,27 @@ Details returned by the endpoint include:
 - Application configuration (Only if using the ConfigurationRegistry static wrapper bundled with this library)
 
 The environment endpoint can be activated using the `UseActuatorEnvironmentEndpoint()` IApplication builder extension method.
+
+# Access restrictions
+
+All endpoints exposed by this library support the ability to restrict access by IP to provide a measure of security however it is strongly encouraged that access to these endpoints be restricted upstream either in a reverse proxy such as Nginx or a load balancer.
+
+IP restrictions can be enabled by calling the `EnableActuatorIpAllowList` IApplication builder extension method in one of two ways:
+
+By providing a comma-separated list of CIDRs:
+```
+app.EnableActuatorIpAllowList("10.0.0.0/8,192.168.0.0/16,172.16.0.0/12");
+```
+
+By providing a list of `IPAddressRange` objects 
+```
+using NetTools; // Provided by the IPAddressRange Nuget package which this package brings in as a dependency
+
+var ipRangeList = new List<IPAddressRange>();
+ipRangeList.Add(IPAddressRange.Parse("10.0.0.0/8"));
+ipRangeList.Add(new IPAddressRange(IPAddress.Parse("192.168.1.1")));
+
+app.EnableActuatorIpAllowList(ipRangeList);
+```
+
+see [https://github.com/jsakamoto/ipaddressrange/blob/master/README.md](https://github.com/jsakamoto/ipaddressrange/blob/master/README.md) for more details on how the IPAddressRange object can be used.
