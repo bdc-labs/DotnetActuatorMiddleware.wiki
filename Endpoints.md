@@ -5,6 +5,7 @@ The endpoints provided by this library are:
 | `/health` | Returns a JSON response containing results from user-defined health checks.  |
 | `/info`   | Returns a JSON response containing the running application name and version. |
 | `/env`    | Returns a JSON response describing the application's environment             |
+| `/quartz` | Returns a JSON response containing the status of any registered Quartz schedulers |
 
 # Health Endpoint
 
@@ -87,7 +88,7 @@ Example output:
 
 # Environment Endpoint
 
-Available at `/env`, then environment endpoint returns detailed information about the application's runtime environment.
+Available at `/env`, the environment endpoint returns detailed information about the application's runtime environment.
 
 Details returned by the endpoint include:
 
@@ -98,6 +99,42 @@ Details returned by the endpoint include:
 - Application configuration (Only if using the ConfigurationRegistry static wrapper bundled with this library)
 
 The environment endpoint can be activated using the `UseActuatorEnvironmentEndpoint()` IApplication builder extension method.
+
+# Quartz Endpoint
+
+Available at `/quartz`, the Quartz endpoint returns detailed information about any registered schedulers.
+
+The endpoint will show the following details for each job inside each registered scheduler:
+
+| Property                     | Description                                                                                     |
+|------------------------------|-------------------------------------------------------------------------------------------------|
+| `Name`                       | Job name as defined at creation time                                                            |
+| `Group`                      | Job group as defined at creation time                                                           |
+| `Description`                | Job description, will be null if job has description                                            |
+| `JobClass`                   | Underlying job class                                                                            |
+| `LastRunSuccessful`          | Whether last run was successful, can be null if job doesn't contain required data (see below)   |
+| `LastRunErrorMessage`        | Last error message, can be null if job doesn't contain required data (see below)                |
+| `ConcurrentExecutionAllowed` | Whether or not multiple job instances are allowed to run concurrently                           |
+| `PersistJobData`             | Whether or not job data is persisted across runs                                                |
+| `Triggers`                   | List of triggers attached to this job                                                           |
+
+Each trigger has the following details:
+
+| Property           | Description                                                                                                          |
+|--------------------|----------------------------------------------------------------------------------------------------------------------|
+| `Name`             | Trigger name as defined at creation time                                                                             |
+| `Group`            | Trigger group name as defined at creation time                                                                       |
+| `Description`      | Trigger description, will be null if trigger has description                                                         |
+| `LastFireTimeUtc`  | UTC timestamp indicating when the trigger last ran, will be null if the trigger hasn't run yet                       |
+| `NextFireTimeUtc`  | UTC timestamp indicating when the trigger will run next, will be null if the trigger doesn't have next run scheduled |
+| `FinalFireTimeUtc` | UTC timestamp indicating the final time the trigger will run, will be null if the trigger is set to repeat forever   |
+| `EndTimeUtc`       | UTC timestamp indicating when the trigger must stop firing, defines final boundary for this trigger to fire          |
+
+A registered job will not show in the endpoint if it has no triggers attached.
+
+A registered scheduler will not show in the endpoint if it has no jobs attached.
+
+The above properties are directly populated from the scheduler so please refer to the Quartz.NET documentation for details on their potential behaviour.
 
 # Access restrictions
 
