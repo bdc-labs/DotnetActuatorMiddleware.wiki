@@ -271,12 +271,12 @@ All endpoints exposed by this library support the ability to restrict access by 
 IP restrictions can be enabled by calling the `EnableActuatorIpAllowList` IApplication builder extension method in one of two ways:
 
 By providing a comma-separated list of CIDRs:
-```
+```csharp
 app.EnableActuatorIpAllowList("10.0.0.0/8,192.168.0.0/16,172.16.0.0/12");
 ```
 
 By providing a list of `IPAddressRange` objects 
-```
+```csharp
 using NetTools; // Provided by the IPAddressRange Nuget package which this package brings in as a dependency
 
 var ipRangeList = new List<IPAddressRange>();
