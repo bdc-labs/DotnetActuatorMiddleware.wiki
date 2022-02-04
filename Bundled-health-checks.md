@@ -12,14 +12,14 @@ The check will return healthy as long as the application can connect and the clu
 
 ## Usage:
 
-**Simple usage (single server, no auth)**
+### Simple usage (single server, no auth)
 ```csharp
 Uri[] serverUris = { new Uri("http://server:9200/") };
 
 ElasticsearchHealthCheck.CheckHealth(serverUris);
 ```
 
-**Multiple servers**
+### Multiple servers
 ```csharp
 Uri[] serverUris = { 
     new Uri("http://server1:9200/"),
@@ -30,7 +30,7 @@ Uri[] serverUris = {
 ElasticsearchHealthCheck.CheckHealth(serverUris);
 ```
 
-**Basic authentication**
+### Basic authentication
 ```csharp
 Uri[] serverUris = { 
     new Uri("http://server1:9200/"),
