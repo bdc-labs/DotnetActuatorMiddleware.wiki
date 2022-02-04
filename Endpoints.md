@@ -16,7 +16,7 @@ The health endpoint can be activated using the `UseActuatorHealthEndpoint()` IAp
 Health checks are simple functions that can be registered like so:
 
 Define check methods:
-```
+```csharp
 public static HealthResponse SampleHealthCheckOperation()
 {
     return HealthResponse.Unhealthy("Sample operation failed");
@@ -29,7 +29,7 @@ public static HealthResponse SampleHealthCheckOperation2()
 ```
 
 Register checks:
-```
+```csharp
 HealthCheckRegistry.RegisterHealthCheck("SampleOperation", () => SampleHealthCheckOperation());
 HealthCheckRegistry.RegisterHealthCheck("SampleOperation2", () => SampleHealthCheckOperation2());
 ```
@@ -38,9 +38,11 @@ The `RegisterHealthCheck` method will take any valid function expression as long
 
 See the bundled health checks in this library and the sample asp.net application for working examples.
 
-A health endpoint with several registered checks returns output similar to the following:
+Should any checks fail, a 503 service unavailable status code is returned to the client.
 
-```
+## Example output
+
+```json
 {
   "IsHealthy": false,
   "Results": [
@@ -69,17 +71,15 @@ A health endpoint with several registered checks returns output similar to the f
 }
 ```
 
-Should any checks fail, a 503 service unavailable status code is returned to the client.
-
 # Information Endpoint
 
 The information endpoint available at `/info` simply prints the application assembly name and version. This is useful for verification purposes.
 
 The info endpoint can be activated using the `UseActuatorInfoEndpoint()` IApplication builder extension method.
 
-Example output:
+## Example output
 
-```
+```json
 {
   "Name": "DotnetActuatorMiddleware.Sample",
   "Version": "1.0.0.0"
@@ -99,6 +99,42 @@ Details returned by the endpoint include:
 - Application configuration (Only if using the ConfigurationRegistry static wrapper bundled with this library)
 
 The environment endpoint can be activated using the `UseActuatorEnvironmentEndpoint()` IApplication builder extension method.
+
+## Example output
+
+```json
+{
+    "ProcessId": 914115,
+    "ProcessStartTime": "2022-02-03T23:34:59.39+10:00",
+    "ProcessUptimeSecs": 55.3541703,
+    "CommandLine": "/home/testuser/DotnetActuatorMiddleware/src/DotnetActuatorMiddleware.Sample/bin/Debug/net6.0/DotnetActuatorMiddleware.Sample.dll",
+    "Hostname": "localhost.localdomain",
+    "Os": "Linux (Oracle Linux Server)",
+    "OsVersion": "8.5",
+    "FrameworkVersion": "6.0.1",
+    "EnvironmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "PWD": "/home/testuser/DotnetActuatorMiddleware/src/DotnetActuatorMiddleware.Sample",
+        "HOSTNAME": "localhost.localdomain",
+        "DOTNET_MODIFIABLE_ASSEMBLIES": "debug",
+        "ASPNETCORE_URLS": "https://localhost:7121;http://localhost:5223",
+        "LANG": "en_AU.UTF-8",
+        "HOME": "/home/testuser",
+        "USER": "testuser",
+        "LOGNAME": "testuser",
+        "DOTNET_ROOT": "/usr/lib64/dotnet"
+    },
+    "ApplicationConfiguration": {
+        "memorySource": {
+            "key1": "value1",
+        },
+        "jsonSource": {
+            "key1": "value1",
+            "outerkey:innerkey": "new value"
+        }
+    }
+}
+```
 
 # Quartz Endpoint
 
@@ -130,11 +166,103 @@ Each trigger has the following details:
 | `FinalFireTimeUtc` | UTC timestamp indicating the final time the trigger will run, will be null if the trigger is set to repeat forever   |
 | `EndTimeUtc`       | UTC timestamp indicating when the trigger must stop firing, defines final boundary for this trigger to fire          |
 
+The above properties are directly populated from the scheduler so please refer to the Quartz.NET documentation for details on their potential behaviour.
+
 A registered job will not show in the endpoint if it has no triggers attached.
 
 A registered scheduler will not show in the endpoint if it has no jobs attached.
 
-The above properties are directly populated from the scheduler so please refer to the Quartz.NET documentation for details on their potential behaviour.
+## Show job last run information
+
+The endpoint can show whether the last run of a job was successful and also provides a field to show an error message if the last run failed.
+
+Unfortunately Quartz does not provide an interface to retrieve such information so it is up to the job implementation to provide the data to the
+actuator library via Quartz's JobDataMap.
+
+### Code examples
+
+```csharp
+[PersistJobDataAfterExecution]
+public class SomeJob : IJob
+{
+    public async Task Execute(IJobExecutionContext context)
+    {
+        var doSomething = DoSomethingHere();
+
+        if(doSomething  == false)
+        {
+            context.JobDetail.JobDataMap.Put("lastRunSuccessful", false);
+            context.JobDetail.JobDataMap.Put("lastErrorMessage", "An error message");
+        }
+        else
+        {
+            context.JobDetail.JobDataMap.Put("lastRunSuccessful", true);
+            context.JobDetail.JobDataMap.Remove("lastErrorMessage");
+        }
+    }
+}
+```
+
+The `LastRunErrorMessage` JSON property will be null if the `LastRunSuccessful` property is true, however this library never writes to the JobDataMap so it is a good idea to remove the `lastErrorMessage` key from the JobDataMap on subsequent successful run using `context.JobDetail.JobDataMap.Remove("lastErrorMessage")`.
+
+## Example output
+
+```json
+{
+    "Schedulers": {
+        "DefaultQuartzScheduler": {
+            "SchedulerStatus": "STARTED",
+            "Jobs": [
+                {
+                    "Name": "job1",
+                    "Group": "group1",
+                    "Description": null,
+                    "JobClass": "Job1",
+                    "LastRunSuccessful": true,
+                    "LastRunErrorMessage": null,
+                    "ConcurrentExecutionAllowed": true,
+                    "PersistJobData": true,
+                    "Triggers": [
+                        {
+                            "Name": "trigger1",
+                            "Group": "group1",
+                            "Description": null,
+                            "LastFireTimeUtc": null,
+                            "NextFireTimeUtc": "2022-02-03T08:07:32.4240691+00:00",
+                            "FinalFireTimeUtc": null,
+                            "StartTimeUtc": "2022-02-03T08:07:32.4240691+00:00",
+                            "EndTimeUtc": null
+                        }
+                    ]
+                },
+                {
+                    "Name": "job2",
+                    "Group": "group1",
+                    "Description": null,
+                    "JobClass": "Job2",
+                    "LastRunSuccessful": false,
+                    "LastRunErrorMessage": "error message",
+                    "ConcurrentExecutionAllowed": true,
+                    "PersistJobData": true,
+                    "Triggers": [
+                        {
+                            "Name": "trigger2",
+                            "Group": "group1",
+                            "Description": null,
+                            "LastFireTimeUtc": null,
+                            "NextFireTimeUtc": "2022-02-03T08:07:32.4258754+00:00",
+                            "FinalFireTimeUtc": null,
+                            "StartTimeUtc": "2022-02-03T08:07:32.4258754+00:00",
+                            "EndTimeUtc": null
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}
+
+```
 
 # Access restrictions
 
