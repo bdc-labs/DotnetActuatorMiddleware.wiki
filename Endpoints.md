@@ -179,6 +179,10 @@ The endpoint can show whether the last run of a job was successful and also prov
 Unfortunately Quartz does not provide an interface to retrieve such information so it is up to the job implementation to provide the data to the
 actuator library via Quartz's JobDataMap.
 
+This library provides extension methods to Quartz's IJobExecutionContext object in order to easily mark a job as failed or successful as well to provide custom output data such as an error message string and a custom output object that is serialized to JSON and included in endpoint's output.
+
+In addition to the below snippets the sample projects and method level documentation tags provide more information.
+
 ### Code examples
 
 ```csharp
@@ -191,19 +195,19 @@ public class SomeJob : IJob
 
         if(doSomething  == false)
         {
-            context.JobDetail.JobDataMap.Put("lastRunSuccessful", false);
-            context.JobDetail.JobDataMap.Put("lastErrorMessage", "An error message");
+            context.MarkJobFailed("There was an error");
         }
         else
         {
-            context.JobDetail.JobDataMap.Put("lastRunSuccessful", true);
-            context.JobDetail.JobDataMap.Remove("lastErrorMessage");
+            context.MarkJobSuccessful("Job succeeded");
+            // or provide an object
+            context.MarkJobSuccessful(new { message = "Success" });               
         }
     }
 }
 ```
 
-The `LastRunErrorMessage` JSON property will be null if the `LastRunSuccessful` property is true, however this library never writes to the JobDataMap so it is a good idea to remove the `lastErrorMessage` key from the JobDataMap on subsequent successful run using `context.JobDetail.JobDataMap.Remove("lastErrorMessage")`.
+The last error message and last error UTC timestamp are persisted even after a subsequent successful execution to avoid masking any potential errors.
 
 ## Example output
 
@@ -214,45 +218,75 @@ The `LastRunErrorMessage` JSON property will be null if the `LastRunSuccessful` 
             "SchedulerStatus": "STARTED",
             "Jobs": [
                 {
-                    "Name": "job1",
+                    "Name": "successfulJob",
                     "Group": "group1",
                     "Description": null,
-                    "JobClass": "Job1",
+                    "JobClass": "SuccessfulJob",
                     "LastRunSuccessful": true,
+                    "LastErrorTimeUtc": null,
                     "LastRunErrorMessage": null,
+                    "LastRunOutput": null,
                     "ConcurrentExecutionAllowed": true,
                     "PersistJobData": true,
                     "Triggers": [
                         {
-                            "Name": "trigger1",
+                            "Name": "successTrigger",
                             "Group": "group1",
                             "Description": null,
-                            "LastFireTimeUtc": null,
-                            "NextFireTimeUtc": "2022-02-03T08:07:32.4240691+00:00",
+                            "LastFireTimeUtc": "2022-02-04T06:58:48.8669249+00:00",
+                            "NextFireTimeUtc": "2022-02-04T06:58:58.8669249+00:00",
                             "FinalFireTimeUtc": null,
-                            "StartTimeUtc": "2022-02-03T08:07:32.4240691+00:00",
+                            "StartTimeUtc": "2022-02-04T06:58:38.8669249+00:00",
                             "EndTimeUtc": null
                         }
                     ]
                 },
                 {
-                    "Name": "job2",
+                    "Name": "failingJob",
                     "Group": "group1",
                     "Description": null,
-                    "JobClass": "Job2",
+                    "JobClass": "FailingJob",
                     "LastRunSuccessful": false,
-                    "LastRunErrorMessage": "error message",
+                    "LastErrorTimeUtc": "2022-02-04T06:58:48.8704489+00:00",
+                    "LastRunErrorMessage": "There was an error",
+                    "LastRunOutput": null,
                     "ConcurrentExecutionAllowed": true,
                     "PersistJobData": true,
                     "Triggers": [
                         {
-                            "Name": "trigger2",
+                            "Name": "failTrigger",
                             "Group": "group1",
                             "Description": null,
-                            "LastFireTimeUtc": null,
-                            "NextFireTimeUtc": "2022-02-03T08:07:32.4258754+00:00",
+                            "LastFireTimeUtc": "2022-02-04T06:58:48.8697774+00:00",
+                            "NextFireTimeUtc": "2022-02-04T06:58:58.8697774+00:00",
                             "FinalFireTimeUtc": null,
-                            "StartTimeUtc": "2022-02-03T08:07:32.4258754+00:00",
+                            "StartTimeUtc": "2022-02-04T06:58:38.8697774+00:00",
+                            "EndTimeUtc": null
+                        }
+                    ]
+                },
+                {
+                    "Name": "jobWithOutput",
+                    "Group": "group1",
+                    "Description": null,
+                    "JobClass": "JobWithObject",
+                    "LastRunSuccessful": true,
+                    "LastErrorTimeUtc": null,
+                    "LastRunErrorMessage": null,
+                    "LastRunOutput": {
+                        "message": "Job succeeded"
+                    },
+                    "ConcurrentExecutionAllowed": true,
+                    "PersistJobData": true,
+                    "Triggers": [
+                        {
+                            "Name": "outputTrigger",
+                            "Group": "group1",
+                            "Description": null,
+                            "LastFireTimeUtc": "2022-02-04T06:58:48.8699234+00:00",
+                            "NextFireTimeUtc": "2022-02-04T06:58:58.8699234+00:00",
+                            "FinalFireTimeUtc": null,
+                            "StartTimeUtc": "2022-02-04T06:58:38.8699234+00:00",
                             "EndTimeUtc": null
                         }
                     ]
@@ -261,7 +295,6 @@ The `LastRunErrorMessage` JSON property will be null if the `LastRunSuccessful` 
         }
     }
 }
-
 ```
 
 # Access restrictions
