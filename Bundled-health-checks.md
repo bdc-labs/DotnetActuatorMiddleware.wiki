@@ -1,6 +1,6 @@
 The library comes with a handful of bundled health checks for developer convenience.
 
-All of the below health checks are simply static methods that can be registered with the health endpoint as per the "Endpoints" wiki page.
+All of the below health checks are simply static methods that can be registered with the health endpoint as per the "Endpoints" wiki page or even just used individually on their own.
 
 # Elasticsearch
 
